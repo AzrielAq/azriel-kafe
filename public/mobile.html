@@ -98,29 +98,67 @@ tailwind.config = {
 // ============================================
 // CONFIG
 // ============================================
+const safeJSON = (key, fallback) => {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch (e) { return fallback; }
+};
+
 const APP = {
   apiBase: localStorage.getItem('api_base') || 'https://azriel-kafe.up.railway.app/api',
   token:   localStorage.getItem('token')   || null,
-  user:    JSON.parse(localStorage.getItem('user') || 'null'),
-  cart:    JSON.parse(localStorage.getItem('cart') || '[]'),
+  user:    safeJSON('user', null),
+  cart:    safeJSON('cart', []),
 };
 
 const save = () => {
-  localStorage.setItem('api_base',  APP.apiBase);
-  localStorage.setItem('token',     APP.token || '');
-  localStorage.setItem('user',      JSON.stringify(APP.user));
-  localStorage.setItem('cart',      JSON.stringify(APP.cart));
+  try {
+    localStorage.setItem('api_base',  APP.apiBase);
+    localStorage.setItem('token',     APP.token || '');
+    localStorage.setItem('user',      JSON.stringify(APP.user));
+    localStorage.setItem('cart',      JSON.stringify(APP.cart));
+  } catch (e) {
+    console.warn('localStorage save failed (maybe private mode):', e);
+  }
 };
 
 // ============================================
 // API CLIENT
 // ============================================
 async function api(path, opts = {}) {
+  if (!navigator.onLine) {
+    throw new Error('Tidak ada koneksi internet.');
+  }
   const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json', ...opts.headers };
   if (APP.token) headers['Authorization'] = `Bearer ${APP.token}`;
-  const res = await fetch(APP.apiBase + path, { ...opts, headers });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || res.statusText || 'Request gagal');
+  let res;
+  try {
+    res = await fetch(APP.apiBase + path, { ...opts, headers });
+  } catch (e) {
+    throw new Error('Gagal terhubung ke server. Cek koneksi internet Anda.');
+  }
+  let data = {};
+  try { data = await res.json(); } catch (e) { data = {}; }
+
+  // Auto-logout kalau token invalid/expired
+  if (res.status === 401 && APP.token && path !== '/auth/login') {
+    APP.token = null; APP.user = null;
+    save();
+    if (!window._redirectedToLogin) {
+      window._redirectedToLogin = true;
+      toast('Sesi Anda berakhir. Silakan login ulang.');
+      setTimeout(() => renderLogin(), 1500);
+    }
+    throw new Error(data.message || 'Sesi Anda berakhir. Silakan login ulang.');
+  }
+
+  if (!res.ok) {
+    // Friendly error message untuk validation errors
+    if (data.errors) {
+      const first = Object.values(data.errors)[0];
+      throw new Error(first[0] || data.message || 'Validasi gagal.');
+    }
+    throw new Error(data.message || res.statusText || `HTTP ${res.status}`);
+  }
   return data;
 }
 
