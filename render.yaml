@@ -1,14 +1,23 @@
 # Render Blueprint — auto-deploy JakBar Cafe Hub via render.com
 # https://render.com/docs/blueprints
+#
+# ⚠️ Catatan: Free tier punya ephemeral filesystem
+#            (data SQLite hilang saat restart/sleep).
+#            Workaround: jalankan migrate:fresh --seed setiap startup.
+#            Cocok untuk demo/ujian. Untuk production, switch ke PostgreSQL.
 
 services:
   - type: web
-    name: azriel-kafe-web
+    name: azriel-kafe
     runtime: php
     plan: free
     rootDir: .
-    buildCommand: "composer install --no-dev --optimize-autoloader && php artisan storage:link || true"
-    startCommand: "php artisan serve --host=0.0.0.0 --port=\$PORT"
+    buildCommand: "composer install --no-dev --optimize-autoloader --no-interaction && php artisan storage:link || true"
+    # Auto-migrate + seed di setiap start (idempotent + data demo ter-reset)
+    startCommand: |
+      php artisan migrate:fresh --seed --force || (touch database/database.sqlite && php artisan migrate:fresh --seed --force) ;
+      php artisan config:cache && php artisan route:cache && php artisan view:cache ;
+      php artisan serve --host=0.0.0.0 --port=$PORT
     healthCheckPath: /up
     autoDeploy: true
     envVars:
@@ -19,9 +28,9 @@ services:
       - key: APP_KEY
         generateValue: true
       - key: APP_DEBUG
-        value: false
+        value: "false"
       - key: APP_URL
-        sync: false  # will be set after first deploy to Render-generated URL
+        sync: false
       - key: APP_TIMEZONE
         value: Asia/Jakarta
       - key: LOG_CHANNEL
@@ -34,15 +43,23 @@ services:
         value: sqlite
       - key: SESSION_DRIVER
         value: file
+      - key: SESSION_LIFETIME
+        value: "120"
       - key: CACHE_STORE
         value: file
       - key: QUEUE_CONNECTION
         value: sync
       - key: MAIL_MAILER
         value: log
+      - key: MAIL_FROM_ADDRESS
+        value: hello@jakbarcafe.test
+      - key: MAIL_FROM_NAME
+        value: JakBar Cafe Hub
       - key: FILESYSTEM_DISK
         value: public
       - key: PHP_VERSION
         value: 8.2
       - key: PORT
         value: 10000
+      - key: SEED_FULL_DATA
+        value: "false"

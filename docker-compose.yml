@@ -1,0 +1,17 @@
+# Untuk testing Docker image lokal:
+# docker compose up
+# Lalu buka http://localhost:8000
+version: '3.9'
+
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./:/app
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - APP_KEY=base64:LWDnkaX2GHaSeAkkIUCUmXTxgXOZl02Awhzn680GUhE=
+      - DB_CONNECTION=sqlite
