@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#3b2417">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>JakBar Cafe Hub</title>
+
+<!-- PWA -->
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E☕%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E☕%3C/text%3E%3C/svg%3E">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        cream: '#fdf8f3',
+        coffee: '#3b2417',
+        'coffee-light': '#5a3a23',
+        amber: '#d4a373',
+      },
+      fontFamily: {
+        display: ['Georgia', 'serif'],
+      }
+    }
+  }
+}
+</script>
+
+<style>
+  body { padding-bottom: 80px; }
+  .hide-scroll::-webkit-scrollbar { display: none; }
+  .hide-scroll { scrollbar-width: none; }
+  .fade-in { animation: fadeIn 0.3s ease-in; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .skeleton { background: linear-gradient(90deg, #e7e0d8 25%, #f0e9df 50%, #e7e0d8 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  .glass { backdrop-filter: blur(10px); background-color: rgba(255,255,255,0.8); }
+  .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+  .tab-active { color: #3b2417; }
+  .tab-active svg { fill: #3b2417; }
+</style>
+</head>
+
+<body class="bg-cream font-sans antialiased">
+
+<!-- ============ TOP NAVBAR ============ -->
+<nav id="navbar" class="hidden sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-amber-200 px-4 py-3 flex items-center justify-between">
+  <button onclick="goBack()" class="text-coffee p-2 -ml-2">
+    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+  </button>
+  <h1 id="nav-title" class="text-coffee font-semibold text-lg"></h1>
+  <button id="nav-action" class="text-coffee p-2 -mr-2" onclick=""></button>
+</nav>
+
+<!-- ============ MAIN CONTENT ============ -->
+<main id="app" class="min-h-screen"></main>
+
+<!-- ============ BOTTOM NAV ============ -->
+<nav id="bottom-nav" class="hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 safe-bottom">
+  <div class="grid grid-cols-5 h-16">
+    <button onclick="navTo('home')"     class="tab-btn flex flex-col items-center justify-center gap-1 text-gray-500" data-tab="home">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9v9a2 2 0 01-2 2h-3v-7H8v7H5a2 2 0 01-2-2v-9z"/></svg>
+      <span class="text-xs">Home</span>
+    </button>
+    <button onclick="navTo('cafes')"    class="tab-btn flex flex-col items-center justify-center gap-1 text-gray-500" data-tab="cafes">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <span class="text-xs">Cari</span>
+    </button>
+    <button onclick="navTo('cart')"     class="tab-btn flex flex-col items-center justify-center gap-1 text-gray-500 relative" data-tab="cart">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 002 1.6h9.7a2 2 0 002-1.6L23 6H6"/></svg>
+      <span class="text-xs">Keranjang</span>
+      <span id="cart-count" class="hidden absolute top-1 right-3 bg-red-500 text-white text-[10px] rounded-full px-1.5 py-0.5 min-w-[18px] text-center">0</span>
+    </button>
+    <button onclick="navTo('orders')"   class="tab-btn flex flex-col items-center justify-center gap-1 text-gray-500" data-tab="orders">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      <span class="text-xs">Pesanan</span>
+    </button>
+    <button onclick="navTo('profile')"  class="tab-btn flex flex-col items-center justify-center gap-1 text-gray-500" data-tab="profile">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M5 21v-1a7 7 0 0114 0v1"/></svg>
+      <span class="text-xs">Profil</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ============ TOAST ============ -->
+<div id="toast" class="hidden fixed top-4 left-4 right-4 z-[60] bg-coffee text-white px-4 py-3 rounded-xl shadow-lg text-center fade-in"></div>
+
+<!-- ====================================================== -->
+<!-- ===================  JAVASCRIPT  ===================== -->
+<!-- ====================================================== -->
+<script>
+// ============================================
+// CONFIG
+// ============================================
+const APP = {
+  apiBase: localStorage.getItem('api_base') || 'https://azriel-kafe.up.railway.app/api',
+  token:   localStorage.getItem('token')   || null,
+  user:    JSON.parse(localStorage.getItem('user') || 'null'),
+  cart:    JSON.parse(localStorage.getItem('cart') || '[]'),
+};
+
+const save = () => {
+  localStorage.setItem('api_base',  APP.apiBase);
+  localStorage.setItem('token',     APP.token || '');
+  localStorage.setItem('user',      JSON.stringify(APP.user));
+  localStorage.setItem('cart',      JSON.stringify(APP.cart));
+};
+
+// ============================================
+// API CLIENT
+// ============================================
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json', ...opts.headers };
+  if (APP.token) headers['Authorization'] = `Bearer ${APP.token}`;
+  const res = await fetch(APP.apiBase + path, { ...opts, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || res.statusText || 'Request gagal');
+  return data;
+}
+
+// ============================================
+// UTIL
+// ============================================
+const $ = (sel) => document.querySelector(sel);
+const fmt = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+const esc = (s) => String(s ?? '').replace(/[<>&"']/g, (c) => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = (s) => s ? new Date(s).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '-';
+
+function toast(msg, ms = 2500) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.add('hidden'), ms);
+}
+
+function setTitle(title) { $('#nav-title').textContent = title; }
+function goBack() { history.length > 1 ? history.back() : navTo('home'); }
+function updateCartBadge() {
+  const total = APP.cart.reduce((s, i) => s + i.qty, 0);
+  const b = $('#cart-count');
+  if (total > 0) { b.classList.remove('hidden'); b.textContent = total; }
+  else b.classList.add('hidden');
+}
+updateCartBadge();
+
+// ============================================
+// AUTH GATE
+// ============================================
+function showApp() {
+  $('#navbar').classList.add('hidden');
+  $('#bottom-nav').classList.remove('hidden');
+}
+function showNav(title) {
+  $('#navbar').classList.remove('hidden');
+  setTitle(title || '');
+}
+
+// ============================================
+// VIEW: LOGIN
+// ============================================
+function renderLogin() {
+  $('#app').innerHTML = `
+  <div class="min-h-screen flex flex-col justify-center items-center px-6 py-10 fade-in" style="background: linear-gradient(135deg, #3b2417 0%, #5a3a23 100%);">
+    <div class="text-center mb-8">
+      <div class="text-6xl mb-3">☕</div>
+      <h1 class="text-white text-3xl font-bold font-display">JakBar Cafe Hub</h1>
+      <p class="text-amber-100 text-sm mt-2">Pesan kopi favoritmu, dari mana saja</p>
+    </div>
+
+    <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-7 space-y-4">
+      <h2 class="text-coffee text-xl font-semibold mb-1">Masuk</h2>
+
+      <div>
+        <label class="text-xs text-gray-500 uppercase tracking-wide">Email</label>
+        <input id="login-email" type="email" placeholder="kamu@email.com"
+               class="w-full mt-1 px-4 py-3 rounded-xl border border-gray-200 focus:border-coffee outline-none" />
+      </div>
+
+      <div>
+        <label class="text-xs text-gray-500 uppercase tracking-wide">Password</label>
+        <input id="login-password" type="password" placeholder="••••••••"
+               class="w-full mt-1 px-4 py-3 rounded-xl border border-gray-200 focus:border-coffee outline-none" />
+      </div>
+
+      <div>
+        <label class="text-xs text-gray-500 uppercase tracking-wide">Nama Device (opsional)</label>
+        <input id="login-device" type="text" placeholder="HP Saya" value="Mobile Web"
+               class="w-full mt-1 px-4 py-3 rounded-xl border border-gray-200 focus:border-coffee outline-none" />
+      </div>
+
+      <button onclick="doLogin()" id="login-btn"
+              class="w-full bg-coffee text-white font-semibold py-3 rounded-xl active:scale-95 transition">
+        Masuk
+      </button>
+
+      <button onclick="renderRegister()" class="w-full text-coffee text-sm py-2">
+        Belum punya akun? <b>Daftar</b>
+      </button>
+
+      <details class="text-xs text-gray-500 border-t pt-3">
+        <summary class="cursor-pointer">⚙️ Pengaturan API</summary>
+        <div class="mt-2 space-y-2">
+          <input id="api-base" type="url" value="${esc(APP.apiBase)}"
+                 class="w-full px-2 py-1.5 border rounded text-[11px]" />
+          <button onclick="saveApiBase()" class="text-coffee font-semibold">Simpan API URL</button>
+          <p class="text-[10px] text-gray-400">Default: Railway production. Bisa diganti ke localhost utk development.</p>
+        </div>
+      </details>
+    </div>
+
+    <details class="mt-4 max-w-sm w-full">
+      <summary class="text-amber-100 text-xs text-center cursor-pointer">Akun demo (klik untuk isi)</summary>
+      <div class="grid grid-cols-2 gap-2 mt-2">
+        <button onclick="fillDemo('admin')"    class="bg-white/10 text-amber-100 text-xs py-2 rounded">Admin</button>
+        <button onclick="fillDemo('vendor')"   class="bg-white/10 text-amber-100 text-xs py-2 rounded">Vendor</button>
+        <button onclick="fillDemo('karyawan')" class="bg-white/10 text-amber-100 text-xs py-2 rounded">Karyawan</button>
+        <button onclick="fillDemo('user')"     class="bg-white/10 text-amber-100 text-xs py-2 rounded">User</button>
+      </div>
+    </details>
+  </div>
+  `;
+  $('#bottom-nav').classList.add('hidden');
+  setTimeout(() => $('#login-email').focus(), 100);
+}
+
+function fillDemo(role) {
+  $('#login-email').value    = `${role}@cafe.test`;
+  $('#login-password').value = 'password';
+}
+
+function saveApiBase() {
+  const v = $('#api-base').value.trim();
+  if (v) { APP.apiBase = v.replace(/\/$/, ''); save(); toast('API URL disimpan.'); }
+}
+
+async function doLogin() {
+  const btn = $('#login-btn');
+  const email = $('#login-email').value.trim();
+  const password = $('#login-password').value;
+  const device_name = $('#login-device').value.trim() || 'Mobile Web';
+  if (!email || !password) return toast('Email & password wajib diisi.');
+  btn.disabled = true; btn.textContent = 'Memuat...';
+  try {
+    const data = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email, password, device_name }) });
+    APP.token = data.token;
+    APP.user  = data.user;
+    save();
+    toast('Login berhasil! Selamat datang, ' + data.user.name);
+    renderHome();
+  } catch (e) {
+    toast(e.message);
+    btn.disabled = false; btn.textContent = 'Masuk';
+  }
+}
+
+// ============================================
+// VIEW: REGISTER
+// ============================================
+function renderRegister() {
+  $('#app').innerHTML = `
+  <div class="min-h-screen flex flex-col justify-center items-center px-6 py-10 fade-in" style="background: linear-gradient(135deg, #3b2417 0%, #5a3a23 100%);">
+    <div class="text-center mb-6">
+      <div class="text-5xl mb-2">☕</div>
+      <h1 class="text-white text-2xl font-bold">Daftar Akun</h1>
+    </div>
+    <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-7 space-y-3">
+      <input id="reg-name" placeholder="Nama lengkap" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-coffee outline-none" />
+      <input id="reg-email" type="email" placeholder="Email" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-coffee outline-none" />
+      <input id="reg-pass" type="password" placeholder="Password (min 8 karakter, A-z & angka)" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-coffee outline-none" />
+      <input id="reg-pass2" type="password" placeholder="Konfirmasi password" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-coffee outline-none" />
+      <select id="reg-role" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-coffee outline-none">
+        <option value="user">Daftar sebagai Pelanggan</option>
+        <option value="vendor">Daftar sebagai Pemilik Cafe</option>
+      </select>
+      <button id="reg-btn" onclick="doRegister()" class="w-full bg-coffee text-white font-semibold py-3 rounded-xl">Daftar</button>
+      <button onclick="renderLogin()" class="w-full text-coffee text-sm py-2">Sudah punya akun? <b>Masuk</b></button>
+    </div>
+  </div>`;
+  $('#bottom-nav').classList.add('hidden');
+}
+
+async function doRegister() {
+  const name = $('#reg-name').value.trim();
+  const email = $('#reg-email').value.trim();
+  const password = $('#reg-pass').value;
+  const password_confirmation = $('#reg-pass2').value;
+  const role = $('#reg-role').value;
+  if (!name || !email || !password) return toast('Semua field wajib diisi.');
+  if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password))
+    return toast('Password min 8 karakter, harus ada huruf besar, kecil, dan angka.');
+  const btn = $('#reg-btn');
+  btn.disabled = true; btn.textContent = 'Mendaftar...';
+  try {
+    const data = await api('/auth/register', { method: 'POST', body: JSON.stringify({ name, email, password, password_confirmation, role }) });
+    APP.token = data.token; APP.user = data.user;
+    save();
+    toast('Registrasi berhasil!');
+    renderHome();
+  } catch (e) {
+    toast(e.message);
+    btn.disabled = false; btn.textContent = 'Daftar';
+  }
+}
+
+// ============================================
+// VIEW: HOME
+// ============================================
+async function renderHome() {
+  showApp();
+  $('#app').innerHTML = `
+  <div class="fade-in">
+    <!-- HERO -->
+    <div class="bg-gradient-to-br from-coffee to-coffee-light text-white p-6 pb-12 rounded-b-3xl shadow-lg">
+      <div class="flex justify-between items-start">
+        <div>
+          <p class="text-amber-200 text-sm">Selamat datang,</p>
+          <h1 class="text-2xl font-bold mt-1">${esc(APP.user?.name || 'Pengguna')} 👋</h1>
+        </div>
+        <div class="w-12 h-12 rounded-full bg-amber flex items-center justify-center text-coffee text-xl font-bold">
+          ${esc((APP.user?.name || 'U')[0].toUpperCase())}
+        </div>
+      </div>
+      <div class="mt-6 relative">
+        <input id="home-search" type="search" placeholder="Cari cafe, menu, atau lokasi..."
+               class="w-full pl-11 pr-4 py-3 rounded-full text-coffee outline-none shadow-lg" />
+        <svg class="absolute left-4 top-3.5 text-coffee" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      </div>
+    </div>
+
+    <!-- TAGS -->
+    <div class="px-4 mt-4">
+      <div id="tags-row" class="flex gap-2 overflow-x-auto hide-scroll pb-2"></div>
+    </div>
+
+    <!-- FEATURED CAFES -->
+    <section class="px-4 mt-6">
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="text-coffee font-bold text-lg">Cafe Pilihan</h2>
+        <button onclick="navTo('cafes')" class="text-amber text-sm font-semibold">Lihat semua →</button>
+      </div>
+      <div id="featured" class="flex gap-3 overflow-x-auto hide-scroll pb-2"></div>
+    </section>
+
+    <!-- QUICK ACTIONS -->
+    <section class="grid grid-cols-2 gap-3 px-4 mt-6">
+      <button onclick="navTo('orders')" class="bg-white p-4 rounded-2xl shadow text-left">
+        <div class="text-2xl">🛒</div>
+        <p class="text-coffee font-semibold text-sm mt-2">Pesanan Saya</p>
+        <p class="text-gray-400 text-xs">Lihat status pesanan</p>
+      </button>
+      <button onclick="navTo('favorites')" class="bg-white p-4 rounded-2xl shadow text-left">
+        <div class="text-2xl">❤️</div>
+        <p class="text-coffee font-semibold text-sm mt-2">Favorit</p>
+        <p class="text-gray-400 text-xs">Cafe yang Anda simpan</p>
+      </button>
+    </section>
+
+    <div class="h-8"></div>
+  </div>`;
+
+  setActiveTab('home');
+  await Promise.all([loadTags(), loadFeatured()]);
+
+  $('#home-search').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') navTo('cafes', { q: e.target.value });
+  });
+}
+
+async function loadTags() {
+  try {
+    const { data } = await api('/cafes/tags');
+    $('#tags-row').innerHTML = data.slice(0, 8).map(t =>
+      `<button onclick="navTo('cafes', { kategori: '${esc(t.tag)}' })" class="whitespace-nowrap px-4 py-2 bg-white border border-amber-200 text-coffee text-xs rounded-full">${esc(t.tag)}</button>`
+    ).join('') || '<span class="text-gray-400 text-xs">Tidak ada tag</span>';
+  } catch (e) { /* silent */ }
+}
+
+async function loadFeatured() {
+  const wrap = $('#featured');
+  wrap.innerHTML = `<div class="skeleton w-64 h-40 rounded-2xl"></div>`.repeat(3);
+  try {
+    const { data } = await api('/cafes?sort=rating&per_page=6');
+    wrap.innerHTML = data.length ? data.map(c => `
+      <button onclick="openCafe('${esc(c.id)}')" class="w-64 flex-shrink-0 bg-white rounded-2xl shadow overflow-hidden text-left">
+        <img src="${esc(c.foto_profil) || 'https://placehold.co/600x400/3b2417/fdf8f3?text=Cafe'}" class="w-full h-32 object-cover" loading="lazy" onerror="this.src='https://placehold.co/600x400/3b2417/fdf8f3?text=Cafe'" />
+        <div class="p-3">
+          <h3 class="text-coffee font-semibold text-sm truncate">${esc(c.nama)}</h3>
+          <p class="text-gray-500 text-xs truncate">${esc(c.alamat)}</p>
+          <div class="flex items-center gap-1 mt-1">
+            <span class="text-amber text-xs">⭐ ${c.avg_rating || '-'}</span>
+            <span class="text-gray-400 text-xs">(${c.total_reviews || 0})</span>
+          </div>
+        </div>
+      </button>
+    `).join('') : '<p class="text-gray-400 text-sm">Belum ada cafe.</p>';
+  } catch (e) {
+    wrap.innerHTML = `<p class="text-red-400 text-xs">${esc(e.message)}</p>`;
+  }
+}
+
+// ============================================
+// VIEW: CAFES
+// ============================================
+let cafeState = { q: '', kategori: '', sort: 'rating', page: 1 };
+
+async function renderCafes(state = {}) {
+  showApp();
+  Object.assign(cafeState, state);
+  $('#app').innerHTML = `
+  <div class="p-4 fade-in">
+    <div class="relative mb-3">
+      <input id="cafe-search" type="search" value="${esc(cafeState.q)}" placeholder="Cari cafe..."
+             class="w-full pl-10 pr-4 py-3 bg-white rounded-2xl border border-gray-200 outline-none focus:border-coffee" />
+      <svg class="absolute left-3 top-3.5 text-gray-400" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    </div>
+
+    <div class="flex gap-2 mb-3">
+      <select id="sort" class="flex-1 px-3 py-2 bg-white rounded-xl border border-gray-200 text-sm">
+        <option value="rating" ${cafeState.sort === 'rating' ? 'selected' : ''}>⭐ Rating tertinggi</option>
+        <option value="newest" ${cafeState.sort === 'newest' ? 'selected' : ''}>🆕 Terbaru</option>
+        <option value="name"   ${cafeState.sort === 'name'   ? 'selected' : ''}>A-Z</option>
+      </select>
+    </div>
+
+    <div id="tag-bar" class="flex gap-2 overflow-x-auto hide-scroll mb-3"></div>
+    <div id="cafe-list" class="grid grid-cols-1 gap-3"></div>
+    <div id="cafe-pagination" class="flex justify-center gap-2 my-6"></div>
+  </div>`;
+
+  setActiveTab('cafes');
+
+  $('#cafe-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') renderCafes({ q: e.target.value, page: 1 }); });
+  $('#sort').addEventListener('change', (e) => renderCafes({ sort: e.target.value, page: 1 }));
+
+  await loadTagsBar();
+  await loadCafeList();
+}
+
+async function loadTagsBar() {
+  try {
+    const { data } = await api('/cafes/tags');
+    const html = `<button onclick="renderCafes({kategori:'', page:1})" class="whitespace-nowrap px-3 py-1.5 rounded-full text-xs ${!cafeState.kategori ? 'bg-coffee text-white' : 'bg-white text-coffee border'}">Semua</button>` +
+      data.slice(0, 12).map(t => `<button onclick="renderCafes({kategori:'${esc(t.tag)}', page:1})" class="whitespace-nowrap px-3 py-1.5 rounded-full text-xs ${cafeState.kategori === t.tag ? 'bg-coffee text-white' : 'bg-white text-coffee border'}">${esc(t.tag)}</button>`).join('');
+    $('#tag-bar').innerHTML = html;
+  } catch (e) { $('#tag-bar').innerHTML = ''; }
+}
+
+async function loadCafeList() {
+  const wrap = $('#cafe-list');
+  wrap.innerHTML = `<div class="skeleton h-40 rounded-2xl"></div>`.repeat(3);
+  try {
+    const params = new URLSearchParams({ q: cafeState.q, sort: cafeState.sort, per_page: '10', page: cafeState.page });
+    if (cafeState.kategori) params.set('kategori', cafeState.kategori);
+    const { data, meta } = await api('/cafes?' + params);
+    wrap.innerHTML = data.length ? data.map(c => `
+      <button onclick="openCafe('${esc(c.id)}')" class="bg-white rounded-2xl shadow overflow-hidden text-left flex">
+        <img src="${esc(c.foto_profil) || 'https://placehold.co/300x300'}" class="w-28 h-28 object-cover" loading="lazy" onerror="this.src='https://placehold.co/300x300'" />
+        <div class="flex-1 p-3">
+          <h3 class="text-coffee font-semibold">${esc(c.nama)}</h3>
+          <p class="text-gray-500 text-xs mt-1">${esc(c.alamat)}</p>
+          <p class="text-gray-400 text-[10px] mt-0.5 truncate">${esc(c.jam_operasional || '-')}</p>
+          <div class="flex items-center gap-2 mt-2">
+            <span class="text-amber text-xs">⭐ ${c.avg_rating || '—'}</span>
+            <span class="text-gray-400 text-xs">(${c.total_reviews || 0})</span>
+            <span class="text-xs ${c.is_open ? 'text-green-600' : 'text-red-500'}">${c.is_open ? '🟢 Buka' : '🔴 Tutup'}</span>
+          </div>
+        </div>
+      </button>
+    `).join('') : `<p class="text-gray-400 text-center py-10">Tidak ada cafe ditemukan.</p>`;
+
+    // Pagination
+    const pag = $('#cafe-pagination');
+    if (meta.last_page > 1) {
+      pag.innerHTML = '';
+      for (let p = 1; p <= meta.last_page; p++) {
+        if (p === meta.current_page) {
+          pag.innerHTML += `<button class="w-9 h-9 rounded-full bg-coffee text-white text-sm">${p}</button>`;
+        } else {
+          pag.innerHTML += `<button onclick="renderCafes({page:${p}})" class="w-9 h-9 rounded-full bg-white text-coffee text-sm">${p}</button>`;
+        }
+      }
+    }
+  } catch (e) { wrap.innerHTML = `<p class="text-red-500 text-sm">${esc(e.message)}</p>`; }
+}
+
+// ============================================
+// VIEW: CAFE DETAIL
+// ============================================
+async function openCafe(id) {
+  showNav('Detail Cafe');
+  $('#app').innerHTML = `<div class="p-4"><div class="skeleton h-48 rounded-2xl mb-3"></div><div class="skeleton h-6 w-1/2 mb-2"></div><div class="skeleton h-4 w-3/4"></div></div>`;
+
+  try {
+    const { data: c } = await api('/cafes/' + id);
+    const [menuRes, reviewsRes, tablesRes, favRes] = await Promise.all([
+      api('/cafes/' + id + '/menu').catch(() => ({ data: [], grouped: {} })),
+      api('/cafes/' + id + '/reviews').catch(() => ({ data: [] })),
+      api('/cafes/' + id + '/tables').catch(() => ({ data: [] })),
+      api('/favorites').catch(() => ({ data: [] })),
+    ]);
+    const isFav = (favRes.data || []).some(f => f.cafe_id === c.id);
+
+    $('#app').innerHTML = `
+    <div class="fade-in">
+      <img src="${esc(c.foto_profil) || 'https://placehold.co/800x400'}" class="w-full h-56 object-cover" onerror="this.src='https://placehold.co/800x400'" />
+      <div class="bg-cream -mt-6 rounded-t-3xl p-5 relative">
+        <div class="absolute -top-3 right-5">
+          <button id="fav-btn" onclick="toggleFav('${esc(c.id)}')" class="w-12 h-12 bg-white rounded-full shadow-lg flex items-center justify-center">
+            <span class="text-2xl">${isFav ? '❤️' : '🤍'}</span>
+          </button>
+        </div>
+        <h1 class="text-coffee text-2xl font-bold">${esc(c.nama)}</h1>
+        <p class="text-gray-500 text-sm mt-1">📍 ${esc(c.alamat)}</p>
+        <p class="text-gray-400 text-xs mt-1">🕒 ${esc(c.jam_operasional || '-')}</p>
+
+        <div class="flex gap-2 mt-3 items-center">
+          <span class="bg-amber text-coffee text-xs px-2 py-1 rounded-full">⭐ ${c.avg_rating || '-'} (${c.total_reviews || 0})</span>
+          <span class="text-xs ${c.is_open ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'} px-2 py-1 rounded-full">${c.is_open ? '🟢 Buka' : '🔴 Tutup'}</span>
+        </div>
+
+        <p class="mt-4 text-gray-700 text-sm leading-relaxed">${esc(c.deskripsi || '')}</p>
+
+        ${c.fasilitas ? `<div class="mt-3"><p class="text-xs text-gray-400 mb-1">Fasilitas:</p><div class="flex flex-wrap gap-1">${c.fasilitas.split(',').map(f => `<span class="text-xs bg-amber-100 text-coffee px-2 py-0.5 rounded-full">${esc(f.trim())}</span>`).join('')}</div></div>` : ''}
+
+        <!-- TABS -->
+        <div class="flex gap-1 mt-5 bg-amber-50 rounded-full p-1">
+          <button onclick="showCafeTab('menu')"    id="tab-menu"    class="cafe-tab flex-1 py-2 text-xs rounded-full font-semibold">Menu</button>
+          <button onclick="showCafeTab('reviews')" id="tab-reviews" class="cafe-tab flex-1 py-2 text-xs rounded-full">Ulasan</button>
+          <button onclick="showCafeTab('book')"    id="tab-book"    class="cafe-tab flex-1 py-2 text-xs rounded-full">Booking</button>
+        </div>
+
+        <div id="cafe-tab-content" class="mt-4"></div>
+      </div>
+    </div>`;
+
+    // Save cafe context globally for convenience
+    APP._cafe = c;
+    APP._menu = menuRes.grouped || {};
+    APP._tables = tablesRes.data || [];
+
+    showCafeTab('menu');
+  } catch (e) {
+    $('#app').innerHTML = `<div class="p-10 text-center"><p class="text-red-500">${esc(e.message)}</p><button onclick="navTo('cafes')" class="mt-3 text-coffee underline">Kembali</button></div>`;
+  }
+}
+
+function showCafeTab(name) {
+  document.querySelectorAll('.cafe-tab').forEach(b => b.classList.remove('bg-coffee', 'text-white', 'font-semibold'));
+  document.getElementById('tab-' + name).classList.add('bg-coffee', 'text-white', 'font-semibold');
+
+  if (name === 'menu') {
+    const grouped = APP._menu || {};
+    if (!Object.keys(grouped).length) { $('#cafe-tab-content').innerHTML = '<p class="text-gray-400 text-center py-6">Belum ada menu.</p>'; return; }
+    $('#cafe-tab-content').innerHTML = Object.entries(grouped).map(([kategori, items]) => `
+      <div>
+        <h3 class="text-coffee font-bold text-sm mb-2 uppercase">${esc(kategori.replace(/_/g, ' '))}</h3>
+        ${items.map(m => `
+          <div class="bg-white rounded-2xl p-3 mb-2 flex gap-3 items-center shadow-sm">
+            <img src="${esc(m.gambar) || 'https://placehold.co/100x100'}" class="w-16 h-16 rounded-xl object-cover" loading="lazy" onerror="this.src='https://placehold.co/100x100'" />
+            <div class="flex-1">
+              <h4 class="text-coffee font-semibold text-sm">${esc(m.nama_menu)}</h4>
+              <p class="text-amber font-bold text-sm">${fmt(m.harga)}</p>
+            </div>
+            <button onclick="addToCart('${esc(m.id)}', '${esc(m.nama_menu)}', ${m.harga})" class="w-9 h-9 bg-coffee text-white rounded-full text-lg shadow">+</button>
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
+  } else if (name === 'reviews') {
+    api('/cafes/' + APP._cafe.id + '/reviews').then(({ data, meta }) => {
+      $('#cafe-tab-content').innerHTML = `
+        <div class="bg-amber-50 rounded-2xl p-4 mb-4">
+          <p class="text-coffee font-semibold">Rating rata-rata</p>
+          <p class="text-3xl font-bold text-coffee">⭐ ${meta.avg_rating || '-'}</p>
+          <p class="text-xs text-gray-500">${meta.total} ulasan</p>
+        </div>
+        ${data.length ? data.map(r => `
+          <div class="bg-white rounded-2xl p-4 mb-2">
+            <div class="flex justify-between">
+              <p class="font-semibold text-coffee text-sm">${esc(r.reviewer.name)}</p>
+              <p class="text-amber text-xs">${'⭐'.repeat(r.rating)}</p>
+            </div>
+            <p class="text-gray-600 text-sm mt-1">${esc(r.komentar)}</p>
+            <p class="text-gray-400 text-xs mt-2">${fmtDate(r.created_at)}</p>
+          </div>
+        `).join('') : '<p class="text-gray-400 text-center py-6">Belum ada ulasan.</p>'}
+      `;
+    });
+  } else if (name === 'book') {
+    const tables = APP._tables || [];
+    if (!tables.length) { $('#cafe-tab-content').innerHTML = '<p class="text-gray-400 text-center py-6">Belum ada meja tersedia.</p>'; return; }
+    $('#cafe-tab-content').innerHTML = `
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs text-gray-500 uppercase">Pilih Meja</label>
+          <select id="book-table" class="w-full mt-1 px-3 py-2.5 bg-white border rounded-xl text-sm">
+            ${tables.map(t => `<option value="${esc(t.id)}">Meja ${esc(t.no_table)} (max ${t.max_person} orang)</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-gray-500 uppercase">Waktu</label>
+          <input id="book-time" type="datetime-local" class="w-full mt-1 px-3 py-2.5 bg-white border rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500 uppercase">Jumlah Orang</label>
+          <input id="book-person" type="number" min="1" max="20" value="2" class="w-full mt-1 px-3 py-2.5 bg-white border rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500 uppercase">Catatan (opsional)</label>
+          <textarea id="book-note" rows="2" class="w-full mt-1 px-3 py-2 bg-white border rounded-xl text-sm"></textarea>
+        </div>
+        <button onclick="submitBooking()" class="w-full bg-coffee text-white font-semibold py-3 rounded-xl">Booking Sekarang</button>
+      </div>
+    `;
+  }
+}
+
+async function toggleFav(cafeId) {
+  try {
+    const { data } = await api('/favorites');
+    const isFav = data.some(f => f.cafe_id === cafeId);
+    if (isFav) {
+      await api('/favorites/' + cafeId, { method: 'DELETE' });
+      toast('Dihapus dari favorit');
+    } else {
+      await api('/favorites', { method: 'POST', body: JSON.stringify({ cafe_id: cafeId }) });
+      toast('Ditambahkan ke favorit ❤️');
+    }
+    openCafe(cafeId);
+  } catch (e) { toast(e.message); }
+}
+
+async function submitBooking() {
+  const table_id = $('#book-table').value;
+  const datetime = $('#book-time').value;
+  const num_person = parseInt($('#book-person').value);
+  const catatan = $('#book-note').value;
+  if (!datetime) return toast('Pilih waktu booking.');
+  try {
+    const dt = datetime.replace('T', ' ') + ':00';
+    const r = await api('/bookings', { method: 'POST', body: JSON.stringify({ cafe_id: APP._cafe.id, table_id, datetime: dt, num_person, catatan }) });
+    toast(r.message || 'Booking berhasil!');
+    navTo('orders');
+  } catch (e) { toast(e.message); }
+}
+
+// ============================================
+// CART
+// ============================================
+function addToCart(menuId, name, harga) {
+  const ex = APP.cart.find(i => i.menu_id === menuId);
+  if (ex) ex.qty++; else APP.cart.push({ menu_id: menuId, name, harga, qty: 1 });
+  save(); updateCartBadge();
+  toast(`+1 ${name} ditambahkan 🛒`);
+}
+
+async function renderCart() {
+  showApp();
+  setActiveTab('cart');
+  $('#app').innerHTML = `
+  <div class="p-4 fade-in">
+    <h1 class="text-coffee text-2xl font-bold mb-4">🛒 Keranjang</h1>
+    <div id="cart-body"></div>
+    <div id="cart-pay-section" class="hidden mt-4 space-y-3 bg-white rounded-2xl p-4 shadow"></div>
+  </div>`;
+
+  if (!APP.cart.length) {
+    $('#cart-body').innerHTML = `<div class="text-center py-20 text-gray-400"><div class="text-6xl mb-3">🛒</div><p>Keranjang kosong</p><button onclick="navTo('cafes')" class="mt-4 bg-coffee text-white px-6 py-2 rounded-full">Cari Cafe</button></div>`;
+    return;
+  }
+
+  $('#cart-body').innerHTML = APP.cart.map((item, idx) => `
+    <div class="bg-white rounded-2xl p-3 mb-2 flex items-center gap-3 shadow-sm">
+      <div class="flex-1">
+        <p class="font-semibold text-coffee text-sm">${esc(item.name)}</p>
+        <p class="text-amber text-xs">${fmt(item.harga * item.qty)}</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="changeQty(${idx}, -1)" class="w-7 h-7 bg-gray-100 rounded-full">-</button>
+        <span class="font-bold text-coffee w-6 text-center">${item.qty}</span>
+        <button onclick="changeQty(${idx},  1)" class="w-7 h-7 bg-coffee text-white rounded-full">+</button>
+      </div>
+    </div>
+  `).join('');
+
+  const total = APP.cart.reduce((s, i) => s + (i.harga * i.qty), 0);
+
+  $('#cart-pay-section').classList.remove('hidden');
+  $('#cart-pay-section').innerHTML = `
+    <div>
+      <label class="text-xs text-gray-500">Kode Voucher (opsional)</label>
+      <div class="flex gap-2 mt-1">
+        <input id="voucher-code" placeholder="DISKON10" class="flex-1 px-3 py-2 border rounded-xl text-sm" />
+        <button onclick="applyVoucher()" class="px-4 py-2 bg-amber text-coffee rounded-xl text-sm font-semibold">Pakai</button>
+      </div>
+      <p id="voucher-info" class="text-xs mt-1"></p>
+    </div>
+    <div>
+      <label class="text-xs text-gray-500">Metode Pembayaran</label>
+      <select id="pay-method" class="w-full mt-1 px-3 py-2 border rounded-xl text-sm">
+        <option value="cash">Tunai (Bayar di tempat)</option>
+        <option value="qris">QRIS</option>
+      </select>
+    </div>
+    <div class="border-t pt-3">
+      <div class="flex justify-between text-sm"><span>Subtotal</span><span>${fmt(total)}</span></div>
+      <div class="flex justify-between text-sm text-red-600" id="disc-row" hidden><span>Diskon</span><span id="disc-amt">-${fmt(0)}</span></div>
+      <div class="flex justify-between font-bold text-coffee mt-2 text-lg"><span>Total</span><span id="total-final">${fmt(total)}</span></div>
+    </div>
+    <button onclick="submitOrder()" class="w-full bg-coffee text-white font-semibold py-3 rounded-xl">Pesan Sekarang</button>
+    <button onclick="clearCart()" class="w-full text-red-500 text-sm py-2">Kosongkan Keranjang</button>
+  `;
+
+  APP._cartTotal = total;
+  APP._cartDiscount = 0;
+  APP._cartFinal = total;
+}
+
+function changeQty(idx, delta) {
+  APP.cart[idx].qty += delta;
+  if (APP.cart[idx].qty <= 0) APP.cart.splice(idx, 1);
+  save(); updateCartBadge();
+  renderCart();
+}
+
+function clearCart() {
+  if (!confirm('Kosongkan keranjang?')) return;
+  APP.cart = []; save(); updateCartBadge(); renderCart();
+}
+
+async function applyVoucher() {
+  const kode = $('#voucher-code').value.trim();
+  if (!kode) return toast('Masukkan kode voucher.');
+  if (!APP._cafe) return toast('Pilih cafe dulu dari menu cafe.');
+  try {
+    const r = await api('/vouchers/validate', { method: 'POST', body: JSON.stringify({ kode, cafe_id: APP._cafe.id, total_transaksi: APP._cartTotal }) });
+    if (!r.valid) return toast(r.message);
+    APP._cartDiscount = r.data.diskon_yang_didapat;
+    APP._cartFinal    = r.data.total_setelah_diskon;
+    APP._cartVoucherCode = kode;
+    $('#disc-row').hidden = false;
+    $('#disc-amt').textContent = '-' + fmt(r.data.diskon_yang_didapat);
+    $('#total-final').textContent = fmt(r.data.total_setelah_diskon);
+    $('#voucher-info').textContent = `✓ ${r.data.nama}: hemat ${fmt(r.data.diskon_yang_didapat)}`;
+  } catch (e) { toast(e.message); }
+}
+
+async function submitOrder() {
+  if (!APP._cafe) return toast('Pilih cafe dulu.');
+  const channel = $('#pay-method').value;
+  const body = {
+    cafe_id: APP._cafe.id,
+    items: APP.cart.map(i => ({ menu_id: i.menu_id, jumlah: i.qty })),
+    channel_pembayaran: channel,
+  };
+  if (APP._cartVoucherCode) body.voucher_code = APP._cartVoucherCode;
+  try {
+    const r = await api('/orders', { method: 'POST', body: JSON.stringify(body) });
+    toast(r.message);
+    APP.cart = []; save(); updateCartBadge();
+    APP._cartVoucherCode = null;
+    navTo('orders');
+  } catch (e) { toast(e.message); }
+}
+
+// ============================================
+// ORDERS
+// ============================================
+async function renderOrders() {
+  showApp();
+  setActiveTab('orders');
+  $('#app').innerHTML = `
+  <div class="p-4 fade-in">
+    <h1 class="text-coffee text-2xl font-bold mb-4">📦 Pesanan Saya</h1>
+    <div class="flex gap-2 mb-4">
+      <button onclick="loadOrders()" class="px-4 py-2 bg-coffee text-white text-xs rounded-full">Semua</button>
+    </div>
+    <div id="orders-list"><div class="skeleton h-24 rounded-2xl mb-2"></div>${'<br>'}<div class="skeleton h-24 rounded-2xl"></div></div>
+  </div>`;
+  loadOrders();
+}
+
+async function loadOrders() {
+  const wrap = $('#orders-list');
+  try {
+    const { data } = await api('/orders?per_page=20');
+    if (!data.length) { wrap.innerHTML = `<div class="text-center py-20 text-gray-400"><div class="text-5xl mb-3">📭</div><p>Belum ada pesanan</p></div>`; return; }
+    wrap.innerHTML = data.map(o => `
+      <div class="bg-white rounded-2xl p-4 mb-3 shadow-sm">
+        <div class="flex justify-between">
+          <p class="font-semibold text-coffee">${esc(o.cafe_nama)}</p>
+          <span class="text-xs px-2 py-1 rounded-full ${o.status === 'Selesai' ? 'bg-green-100 text-green-700' : o.status === 'Batal' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-coffee'}">${esc(o.status)}</span>
+        </div>
+        <p class="text-xs text-gray-400 mt-1">${esc(o.order_code || o.id)} • ${fmtDate(o.tgl)}</p>
+        <div class="flex justify-between items-center mt-2">
+          <p class="text-coffee font-bold">${fmt(o.total_harga)}</p>
+          <span class="text-xs text-gray-500 uppercase">${esc(o.channel_pembayaran)}</span>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) { wrap.innerHTML = `<p class="text-red-500 text-sm">${esc(e.message)}</p>`; }
+}
+
+// ============================================
+// FAVORITES
+// ============================================
+async function renderFavorites() {
+  showApp();
+  showNav('Favorit Saya');
+  $('#app').innerHTML = `<div class="p-4 fade-in"><div id="fav-list"><div class="skeleton h-24 rounded-2xl mb-2"></div></div></div>`;
+  try {
+    const { data } = await api('/favorites');
+    const wrap = $('#fav-list');
+    if (!data.length) { wrap.innerHTML = `<div class="text-center py-20 text-gray-400"><div class="text-5xl mb-3">❤️</div><p>Belum ada favorit</p><button onclick="navTo('cafes')" class="mt-4 bg-coffee text-white px-6 py-2 rounded-full">Cari Cafe</button></div>`; return; }
+    wrap.innerHTML = data.map(f => `
+      <button onclick="openCafe('${esc(f.cafe_id)}')" class="bg-white rounded-2xl p-3 mb-2 shadow-sm flex gap-3 w-full text-left">
+        <img src="${esc(f.foto_profil) || 'https://placehold.co/100x100'}" class="w-20 h-20 object-cover rounded-xl" loading="lazy" onerror="this.src='https://placehold.co/100x100'" />
+        <div class="flex-1">
+          <p class="font-semibold text-coffee">${esc(f.nama)}</p>
+          <p class="text-gray-500 text-xs mt-0.5">${esc(f.alamat)}</p>
+          <p class="text-amber text-xs mt-1">⭐ ${f.avg_rating || '-'}</p>
+        </div>
+      </button>
+    `).join('');
+  } catch (e) { $('#fav-list').innerHTML = `<p class="text-red-500">${esc(e.message)}</p>`; }
+}
+
+// ============================================
+// PROFILE
+// ============================================
+async function renderProfile() {
+  showApp();
+  setActiveTab('profile');
+  let notifBadge = '';
+  try {
+    const n = await api('/notifications').catch(() => ({ unread_count: 0 }));
+    notifBadge = n.unread_count ? `<span class="ml-2 bg-red-500 text-white text-[10px] px-1.5 rounded-full">${n.unread_count}</span>` : '';
+  } catch (e) {}
+
+  $('#app').innerHTML = `
+  <div class="fade-in">
+    <div class="bg-gradient-to-br from-coffee to-coffee-light text-white p-6 pb-12 text-center">
+      <div class="w-20 h-20 mx-auto rounded-full bg-amber flex items-center justify-center text-coffee text-3xl font-bold shadow-lg">
+        ${esc((APP.user?.name || 'U')[0].toUpperCase())}
+      </div>
+      <h1 class="text-xl font-bold mt-3">${esc(APP.user?.name || 'User')}</h1>
+      <p class="text-amber-200 text-xs mt-1">${esc(APP.user?.email || '')}</p>
+      <span class="inline-block mt-2 bg-amber text-coffee text-xs px-3 py-1 rounded-full font-semibold uppercase">${esc(APP.user?.role || 'user')}</span>
+    </div>
+
+    <div class="bg-cream -mt-6 rounded-t-3xl p-4 space-y-3">
+      <button onclick="renderOrders()"        class="w-full bg-white rounded-2xl p-4 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-3"><span class="text-2xl">🛒</span><span class="text-coffee font-semibold">Pesanan Saya</span></div>
+        <span class="text-gray-400">›</span>
+      </button>
+      <button onclick="renderBookings()"      class="w-full bg-white rounded-2xl p-4 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-3"><span class="text-2xl">📅</span><span class="text-coffee font-semibold">Booking Saya</span></div>
+        <span class="text-gray-400">›</span>
+      </button>
+      <button onclick="viewNotifications()"   class="w-full bg-white rounded-2xl p-4 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-3"><span class="text-2xl">🔔</span><span class="text-coffee font-semibold">Notifikasi ${notifBadge}</span></div>
+        <span class="text-gray-400">›</span>
+      </button>
+
+      <details class="bg-white rounded-2xl shadow-sm">
+        <summary class="p-4 cursor-pointer flex items-center justify-between">
+          <span class="text-coffee font-semibold">⚙️ Pengaturan</span>
+          <span class="text-gray-400">›</span>
+        </summary>
+        <div class="px-4 pb-4 space-y-3">
+          <div>
+            <label class="text-xs text-gray-500">API Base URL</label>
+            <input id="api-base-2" type="url" value="${esc(APP.apiBase)}"
+                   class="w-full mt-1 px-3 py-2 border rounded-lg text-sm" />
+            <button onclick="saveApiBase();renderProfile()" class="mt-2 w-full bg-amber text-coffee py-2 rounded-lg text-sm font-semibold">Simpan</button>
+          </div>
+        </div>
+      </details>
+
+      <button onclick="doLogout()" class="w-full bg-white rounded-2xl p-4 text-red-600 font-semibold shadow-sm">
+        🚪 Keluar (Logout)
+      </button>
+
+      <div class="text-center text-xs text-gray-400 pt-4">
+        <p>JakBar Cafe Hub v1.0</p>
+        <p>API: ${esc(APP.apiBase)}</p>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function renderBookings() {
+  showNav('Booking Saya');
+  $('#app').innerHTML = `<div class="p-4 fade-in"><div id="bk-list"><div class="skeleton h-20 rounded-2xl mb-2"></div></div></div>`;
+  try {
+    const { data } = await api('/bookings');
+    const wrap = $('#bk-list');
+    if (!data.length) { wrap.innerHTML = `<div class="text-center py-20 text-gray-400"><div class="text-5xl mb-3">📅</div><p>Belum ada booking</p></div>`; return; }
+    wrap.innerHTML = data.map(b => `
+      <div class="bg-white rounded-2xl p-4 mb-2 shadow-sm">
+        <p class="font-semibold text-coffee">${esc(b.cafe_nama)}</p>
+        <p class="text-xs text-gray-500 mt-0.5">📍 Meja ${esc(b.no_table)} • ${b.num_person} orang</p>
+        <p class="text-xs text-gray-500">🕒 ${fmtDate(b.tgl)}</p>
+        <span class="text-xs px-2 py-1 rounded-full inline-block mt-2 ${b.status === 'confirmed' ? 'bg-green-100 text-green-700' : b.status === 'rejected' || b.status === 'canceled' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-coffee'}">${esc(b.status)}</span>
+      </div>
+    `).join('');
+  } catch (e) { $('#bk-list').innerHTML = `<p class="text-red-500">${esc(e.message)}</p>`; }
+}
+
+async function viewNotifications() {
+  showNav('Notifikasi');
+  $('#app').innerHTML = `<div class="p-4 fade-in"><button onclick="viewNotifications()" class="text-coffee text-sm mb-3">🔄 Refresh</button><div id="notif-list"><div class="skeleton h-16 rounded-2xl mb-2"></div></div></div>`;
+  try {
+    const { data } = await api('/notifications');
+    const wrap = $('#notif-list');
+    if (!data.length) { wrap.innerHTML = `<div class="text-center py-20 text-gray-400"><div class="text-5xl mb-3">🔕</div><p>Tidak ada notifikasi</p></div>`; return; }
+    wrap.innerHTML = data.map(n => `
+      <div class="bg-white rounded-2xl p-3 mb-2 shadow-sm border-l-4 ${n.is_read ? 'border-gray-300' : 'border-amber'}">
+        <p class="font-semibold text-coffee text-sm">${esc(n.judul || n.title || 'Notifikasi')}</p>
+        <p class="text-gray-600 text-xs mt-1">${esc(n.pesan || n.message || '')}</p>
+        <p class="text-gray-400 text-[10px] mt-1">${fmtDate(n.created_at)}</p>
+      </div>
+    `).join('');
+  } catch (e) { $('#notif-list').innerHTML = `<p class="text-red-500">${esc(e.message)}</p>`; }
+}
+
+function doLogout() {
+  if (!confirm('Yakin ingin keluar?')) return;
+  api('/auth/logout', { method: 'POST' }).catch(() => {});
+  APP.token = null; APP.user = null; APP.cart = []; save(); updateCartBadge();
+  renderLogin();
+}
+
+// ============================================
+// NAVIGATION
+// ============================================
+function setActiveTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.remove('text-coffee', 'tab-active');
+    b.classList.add('text-gray-500');
+  });
+  document.querySelector(`[data-tab="${tab}"]`)?.classList.add('text-coffee', 'tab-active');
+}
+
+const routes = {
+  home:     renderHome,
+  cafes:    renderCafes,
+  cart:     renderCart,
+  orders:   renderOrders,
+  favorites:renderFavorites,
+  profile:  renderProfile,
+};
+function navTo(page, state = {}) {
+  $('#navbar').classList.add('hidden');
+  if (routes[page]) routes[page](state);
+  setActiveTab(page);
+}
+
+// Initial load
+if (APP.token) { renderHome(); }
+else { renderLogin(); }
+
+// Register service worker for PWA
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,484 @@
+{
+  "info": {
+    "name": "JakBar Cafe Hub API",
+    "description": "REST API untuk JakBar Cafe Hub. Bisa diakses dari HP via Postman Mobile. Auth pakai Laravel Sanctum (Bearer token).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://azriel-kafe.up.railway.app/api",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cafe_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "menu_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "table_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "🏥 Public",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "Login (User)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.token) {",
+                  "    pm.collectionVariables.set('token', data.token);",
+                  "    console.log('Token saved:', data.token.substring(0,30) + '...');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"user@cafe.test\",\n    \"password\": \"password\",\n    \"device_name\": \"Postman Mobile\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {"type": "text/javascript", "exec": ["const d=pm.response.json();if(d.token)pm.collectionVariables.set('token',d.token);"]}
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"admin@cafe.test\",\n    \"password\": \"password\",\n    \"device_name\": \"Postman Admin\"\n}"
+            },
+            "url": {"raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"]}
+          }
+        },
+        {
+          "name": "Register New User",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"User Test\",\n    \"email\": \"newuser@example.com\",\n    \"password\": \"Test1234\",\n    \"password_confirmation\": \"Test1234\",\n    \"role\": \"user\"\n}"
+            },
+            "url": {"raw": "{{base_url}}/auth/register", "host": ["{{base_url}}"], "path": ["auth", "register"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "👤 Auth (Protected)",
+      "item": [
+        {
+          "name": "Get My Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"]}
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {"raw": "{{base_url}}/auth/refresh", "host": ["{{base_url}}"], "path": ["auth", "refresh"]}
+          }
+        },
+        {
+          "name": "Logout (this device)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {"raw": "{{base_url}}/auth/logout", "host": ["{{base_url}}"], "path": ["auth", "logout"]}
+          }
+        },
+        {
+          "name": "Logout All Devices",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {"raw": "{{base_url}}/auth/logout-all", "host": ["{{base_url}}"], "path": ["auth", "logout-all"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "☕ Cafes",
+      "item": [
+        {
+          "name": "List Cafes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/cafes?q=kopi&sort=rating&per_page=10",
+              "host": ["{{base_url}}"],
+              "path": ["cafes"],
+              "query": [
+                {"key": "q", "value": "kopi"},
+                {"key": "sort", "value": "rating"},
+                {"key": "per_page", "value": "10"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Tags/Fasilitas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/cafes/tags", "host": ["{{base_url}}"], "path": ["cafes", "tags"]}
+          }
+        },
+        {
+          "name": "Get Cafe Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {"type": "text/javascript", "exec": ["const d=pm.response.json();if(d.data && d.data.id)pm.collectionVariables.set('cafe_id',d.data.id);"]}
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/cafes/{{cafe_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["cafes", "{{cafe_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Get Cafe Menu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {"type": "text/javascript", "exec": ["const d=pm.response.json();if(d.data && d.data.length)pm.collectionVariables.set('menu_id',d.data[0].id);"]}
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/cafes/{{cafe_id}}/menu",
+              "host": ["{{base_url}}"],
+              "path": ["cafes", "{{cafe_id}}", "menu"]
+            }
+          }
+        },
+        {
+          "name": "Get Cafe Reviews",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/cafes/{{cafe_id}}/reviews",
+              "host": ["{{base_url}}"],
+              "path": ["cafes", "{{cafe_id}}", "reviews"]
+            }
+          }
+        },
+        {
+          "name": "Get Cafe Gallery",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/cafes/{{cafe_id}}/gallery",
+              "host": ["{{base_url}}"],
+              "path": ["cafes", "{{cafe_id}}", "gallery"]
+            }
+          }
+        },
+        {
+          "name": "Get Cafe Tables",
+          "event": [
+            {
+              "listen": "test",
+              "script": {"type": "text/javascript", "exec": ["const d=pm.response.json();if(d.data && d.data.length)pm.collectionVariables.set('table_id',d.data[0].id);"]}
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/cafes/{{cafe_id}}/tables",
+              "host": ["{{base_url}}"],
+              "path": ["cafes", "{{cafe_id}}", "tables"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📅 Bookings",
+      "item": [
+        {
+          "name": "List My Bookings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/bookings", "host": ["{{base_url}}"], "path": ["bookings"]}
+          }
+        },
+        {
+          "name": "Create Booking",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"cafe_id\": \"{{cafe_id}}\",\n    \"table_id\": \"{{table_id}}\",\n    \"datetime\": \"2027-09-01 19:00:00\",\n    \"num_person\": 2,\n    \"catatan\": \"Booking untuk 2 orang\"\n}"
+            },
+            "url": {"raw": "{{base_url}}/bookings", "host": ["{{base_url}}"], "path": ["bookings"]}
+          }
+        },
+        {
+          "name": "Get Booking Detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/bookings/REPLACE_WITH_BOOKING_ID", "host": ["{{base_url}}"], "path": ["bookings", "REPLACE_WITH_BOOKING_ID"]}
+          }
+        },
+        {
+          "name": "Cancel Booking",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {"raw": "{{base_url}}/bookings/REPLACE_WITH_BOOKING_ID/cancel", "host": ["{{base_url}}"], "path": ["bookings", "REPLACE_WITH_BOOKING_ID", "cancel"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "🛒 Orders",
+      "item": [
+        {
+          "name": "List My Orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/orders", "host": ["{{base_url}}"], "path": ["orders"]}
+          }
+        },
+        {
+          "name": "Create Order",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"cafe_id\": \"{{cafe_id}}\",\n    \"items\": [\n        { \"menu_id\": \"{{menu_id}}\", \"jumlah\": 2 }\n    ],\n    \"channel_pembayaran\": \"qris\"\n}"
+            },
+            "url": {"raw": "{{base_url}}/orders", "host": ["{{base_url}}"], "path": ["orders"]}
+          }
+        },
+        {
+          "name": "Get Order Detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/orders/REPLACE_WITH_ORDER_ID", "host": ["{{base_url}}"], "path": ["orders", "REPLACE_WITH_ORDER_ID"]}
+          }
+        },
+        {
+          "name": "Pay Order",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {"raw": "{{base_url}}/orders/REPLACE_WITH_ORDER_ID/pay", "host": ["{{base_url}}"], "path": ["orders", "REPLACE_WITH_ORDER_ID", "pay"]}
+          }
+        },
+        {
+          "name": "Confirm Order Received",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {"raw": "{{base_url}}/orders/REPLACE_WITH_ORDER_ID/confirm", "host": ["{{base_url}}"], "path": ["orders", "REPLACE_WITH_ORDER_ID", "confirm"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "❤️ Favorites",
+      "item": [
+        {
+          "name": "List My Favorites",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/favorites", "host": ["{{base_url}}"], "path": ["favorites"]}
+          }
+        },
+        {
+          "name": "Add Favorite",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"cafe_id\": \"{{cafe_id}}\"\n}"
+            },
+            "url": {"raw": "{{base_url}}/favorites", "host": ["{{base_url}}"], "path": ["favorites"]}
+          }
+        },
+        {
+          "name": "Remove Favorite",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {"raw": "{{base_url}}/favorites/{{cafe_id}}", "host": ["{{base_url}}"], "path": ["favorites", "{{cafe_id}}"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔔 Notifications",
+      "item": [
+        {
+          "name": "List Notifications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/notifications", "host": ["{{base_url}}"], "path": ["notifications"]}
+          }
+        },
+        {
+          "name": "Mark One as Read",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {"raw": "{{base_url}}/notifications/REPLACE_WITH_NOTIF_ID/read", "host": ["{{base_url}}"], "path": ["notifications", "REPLACE_WITH_NOTIF_ID", "read"]}
+          }
+        },
+        {
+          "name": "Mark All as Read",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {"raw": "{{base_url}}/notifications/read-all", "host": ["{{base_url}}"], "path": ["notifications", "read-all"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "⭐ Reviews",
+      "item": [
+        {
+          "name": "Submit Review",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"cafe_id\": \"{{cafe_id}}\",\n    \"rating\": 5,\n    \"komentar\": \"Tempatnya nyaman, pelayanan ramah!\",\n    \"is_anonymous\": false\n}"
+            },
+            "url": {"raw": "{{base_url}}/reviews", "host": ["{{base_url}}"], "path": ["reviews"]}
+          }
+        },
+        {
+          "name": "Delete Review",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {"raw": "{{base_url}}/reviews/REPLACE_WITH_REVIEW_ID", "host": ["{{base_url}}"], "path": ["reviews", "REPLACE_WITH_REVIEW_ID"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "🎟️ Vouchers",
+      "item": [
+        {
+          "name": "List Active Vouchers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/vouchers", "host": ["{{base_url}}"], "path": ["vouchers"]}
+          }
+        },
+        {
+          "name": "Validate Voucher Code",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"kode\": \"DISKON10\",\n    \"cafe_id\": \"{{cafe_id}}\",\n    \"total_transaksi\": 50000\n}"
+            },
+            "url": {"raw": "{{base_url}}/vouchers/validate", "host": ["{{base_url}}"], "path": ["vouchers", "validate"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "📊 Activity Logs",
+      "item": [
+        {
+          "name": "Get My Activity Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/activity-logs", "host": ["{{base_url}}"], "path": ["activity-logs"]}
+          }
+        }
+      ]
+    }
+  ]
+}

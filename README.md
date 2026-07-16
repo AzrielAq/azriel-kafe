@@ -182,3 +182,58 @@ routes/web.php                   ← Semua route (publik, auth, role-based)
 ## 📄 Lisensi
 
 Open-source untuk tujuan tugas / portofolio, menggunakan Laravel di bawah **Lisensi MIT**.
+---
+
+## 📱 Akses dari HP
+
+Aplikasi ini punya **3 cara** untuk diakses dari HP manapun yang terhubung internet:
+
+### 🥇 PWA (Recommended) — Install ke Home Screen
+Buka URL deployment + `/mobile.html` di HP, lalu "Add to Home Screen". Web app jadi icon ☕ di HP — bisa dibuka fullscreen seperti app native.
+
+📖 **[Panduan lengkap PWA →](./PANDUAN_HP.md)**
+
+### 📬 Postman Mobile (Untuk Developer / Test API)
+Import file [`postman_collection.json`](./postman_collection.json) ke Postman Mobile (free di App Store / Play Store). Semua endpoint siap pakai dengan auto-fill token.
+
+### 🌐 Web Biasa
+Buka URL deployment di browser HP, Anda akan melihat landing page lengkap dengan semua fitur.
+
+---
+
+## 🔌 REST API (untuk Mobile App / Frontend)
+
+24 endpoint REST API siap pakai untuk integrasi dengan mobile app atau frontend terpisah:
+
+| Auth | Endpoint |
+|---|---|
+| 🔓 | `POST /api/auth/login` → dapat Bearer token |
+| 🔓 | `POST /api/auth/register` |
+| 🔓 | `GET /api/cafes` (public listing, filter & pagination) |
+| 🔒 | `POST /api/orders` (cart → checkout) |
+| 🔒 | `POST /api/bookings` (reservasi meja) |
+| 🔒 | `POST /api/favorites` (tambah ke favorit) |
+| 🔒 | `GET /api/notifications` |
+| dst... |
+
+📖 **[Dokumentasi API lengkap →](./docs/API.md)**
+
+### Quick test
+```bash
+TOKEN=$(curl -s -X POST https://<your-app>.up.railway.app/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"user@cafe.test","password":"password","device_name":"test"}' \
+  | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
+
+curl -H "Authorization: Bearer $TOKEN" \
+  https://<your-app>.up.railway.app/api/cafes
+```
+
+---
+
+## ☁️ Deployment
+
+🚀 **[Panduan deploy ke Railway →](./DEPLOYMENT.md)** — gratis, auto-deploy dari GitHub, HTTPS otomatis
+
+After deploy: web app + API aktif di URL yang sama, tinggal install sebagai PWA dari HP.
+
