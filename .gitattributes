@@ -1,0 +1,29 @@
+# Auto-detect text files, ensure LF line endings on checkout.
+* text=auto eol=lf
+
+# Explicitly declare text files
+*.php   text eol=lf
+*.md    text eol=lf
+*.json  text eol=lf
+*.js    text eol=lf
+*.css   text eol=lf
+*.html  text eol=lf
+*.blade text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.svg   text
+*.env   text eol=lf
+
+# Binary files
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.pdf   binary
+
+# Exclude vendor and node_modules from export
+/vendor          export-ignore
+/node_modules    export-ignore
+/storage/logs/*  export-ignore
+/storage/framework/cache/data/* export-ignore
