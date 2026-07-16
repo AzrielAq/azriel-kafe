@@ -188,3 +188,51 @@ Kalau Anda mau upload foto cafe/menu yang **persistent** (tidak hilang saat rest
 ---
 
 Untuk pertanyaan lebih lanjut, lihat dokumentasi resmi: https://docs.railway.app
+
+---
+
+## 📡 API Endpoints (Mobile / HP / Frontend)
+
+Setelah deploy, web & API hidup di URL yang sama. Akses REST API dari HP pakai Bearer Token.
+
+**Base URL:** `https://<your-app>.up.railway.app/api`
+
+### Quick test dari Postman / browser
+
+```bash
+# 1. Login
+TOKEN=$(curl -s -X POST https://<your-app>.up.railway.app/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"user@cafe.test","password":"password","device_name":"hp-demo"}' \
+  | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
+
+# 2. Pakai token
+curl -H "Authorization: Bearer $TOKEN" https://<your-app>.up.railway.app/api/cafes
+```
+
+### Contoh Test dari HP dengan Postman Mobile
+
+1. Buka Postman di HP
+2. New Request → POST
+3. URL: `https://<your-app>.up.railway.app/api/auth/login`
+4. Tab Body → JSON:
+   ```json
+   {"email":"user@cafe.test","password":"password","device_name":"Xiaomi Redmi"}
+   ```
+5. Send → akan dapat `token` di response
+6. Pakai token di header `Authorization: Bearer <token>` untuk endpoint lain
+
+### Endpoint Populer
+
+| Endpoint | Method | Fungsi |
+|---|---|---|
+| `/api/health` | GET | Cek API hidup |
+| `/api/auth/login` | POST | Login & dapat token |
+| `/api/cafes` | GET | List cafe |
+| `/api/cafes/{id}/menu` | GET | Menu cafe |
+| `/api/orders` | GET/POST | Lihat/buat order |
+| `/api/bookings` | GET/POST | Lihat/buat booking |
+| `/api/favorites` | GET/POST | Favorit cafe |
+| `/api/vouchers/validate` | POST | Validasi kode voucher |
+
+📖 **Dokumentasi lengkap:** [`docs/API.md`](./docs/API.md)
