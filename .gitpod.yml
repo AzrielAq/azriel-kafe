@@ -1,0 +1,40 @@
+# Gitpod configuration — instant cloud IDE + preview
+# Buka link ini: https://gitpod.io/#https://github.com/AzrielAq/azriel-kafe
+
+image:
+  file: .gitpod.Dockerfile
+
+tasks:
+  - name: Setup & Serve
+    init: |
+      # Install PHP 8.2 + composer di Ubuntu image
+      sudo apt-get update -qq
+      sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq php8.2 php8.2-cli php8.2-mbstring php8.2-xml php8.2-curl php8.2-zip php8.2-sqlite3 php8.2-gd unzip sqlite3
+      # Fallback: kalau php8.2 gak ada, pakai default
+      if ! command -v php &> /dev/null; then
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq php-cli php-mbstring php-xml php-curl php-zip php-sqlite3 php-gd unzip sqlite3
+      fi
+      # Install composer kalau belum ada
+      if ! command -v composer &> /dev/null; then
+        curl -sS https://getcomposer.org/installer | sudo php -- --install-dir=/usr/local/bin --filename=composer
+      fi
+      # Copy env & generate app key
+      cp .env.example .env 2>/dev/null || cp .env.example.gitpod .env
+      php artisan key:generate --force
+    command: |
+      # Install dependencies & setup DB
+      composer install --no-dev --optimize-autoloader
+      touch database/database.sqlite
+      php artisan migrate:fresh --seed --force || true
+      # Start server
+      php artisan serve --host=0.0.0.0 --port=8000
+
+ports:
+  - port: 8000
+    onOpen: open-preview
+    visibility: public
+
+vscode:
+  extensions:
+    - bmewburn.vscode-intelephense-client
+    - onecentlin.laravel-blade

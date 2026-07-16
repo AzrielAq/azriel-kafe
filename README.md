@@ -6,6 +6,26 @@ Aplikasi web untuk mencari cafe, memesan menu, dan melakukan reservasi meja seca
 
 ---
 
+## 🚀 Quick Deploy — Pilih Salah Satu
+
+| Platform | Free Tier | Setup | Cocok Untuk |
+|---|---|---|---|
+| **🥇 Railway.app** | $5/bulan | 15 menit | Production / tugas sekolah |
+| **🥈 Render.com** | Selamanya gratis | 10 menit | Demo, gak perlu kartu kredit |
+| **🥉 Gitpod** | - | 30 detik | Instant preview tanpa setup |
+
+### Klik salah satu untuk deploy langsung dari repo ini:
+
+[![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/new?template=https://github.com/AzrielAq/azriel-kafe)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/AzrielAq/azriel-kafe)
+
+[![Open in Gitpod](https://gitpod.io/button/open-in-gitpod.svg)](https://gitpod.io/#https://github.com/AzrielAq/azriel-kafe)
+
+Detail lengkap masing-masing: lihat [DEPLOYMENT.md](./DEPLOYMENT.md) (Railway), [PANDUAN_HP.md](./PANDUAN_HP.md) (HP access), atau [docs/API.md](./docs/API.md) (REST API).
+
+---
+
 ## 🌟 Fitur Utama
 
 3 role pengguna dalam sistem **RBAC**:
@@ -237,3 +257,29 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 After deploy: web app + API aktif di URL yang sama, tinggal install sebagai PWA dari HP.
 
+
+## 💻 Local Development (Tanpa Hosting)
+
+```bash
+# 1. Clone & install
+git clone https://github.com/AzrielAq/azriel-kafe.git
+cd azriel-kafe
+composer install
+cp .env.example .env
+php artisan key:generate
+
+# 2. Setup DB & seed
+touch database/database.sqlite
+php artisan migrate:fresh --seed
+
+# 3. Run server
+php artisan serve --host=0.0.0.0 --port=8000
+```
+
+Akses:
+- **Web:** http://127.0.0.1:8000
+- **API:** http://127.0.0.1:8000/api
+- **Mobile PWA:** http://127.0.0.1:8000/mobile.html
+- **Dari HP (satu WiFi):** http://IP_LAPTOP:8000/mobile.html
+
+Akun demo: `user@cafe.test` / `password` (lihat tabel di atas).
